@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaberLab - Advanced Baseball Stat Calculators</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        // Immediately sets theme to avoid FOUC (Flash of Unstyled Content)
+        if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .calculator-card {
+             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .result-box {
+            /* background-color: #f1f5f9; */ /* slate-100 - Removed for a cleaner look */
+        }
+        .dark .result-box {
+            /* background-color: #1e293b; */ /* slate-800 - Removed for a cleaner look */
+        }
+        /* Tooltip styles */
+        .tooltip-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            cursor: help;
+        }
+        .tooltip-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1rem;
+            height: 1rem;
+            border-radius: 9999px;
+            background-color: #94a3b8; /* slate-400 */
+            color: #f8fafc; /* slate-50 */
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-left: 0.3rem;
+        }
+         .dark .tooltip-icon {
+            background-color: #475569;
+            color: #cbd5e1;
+        }
+        .tooltip-text {
+            visibility: hidden;
+            width: 220px;
+            background-color: #334155;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 50;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -110px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.8rem;
+            line-height: 1.4;
+            text-transform: none;
+        }
+        .tooltip-container:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        /* Style for the copy confirmation message */
+        .copy-confirmation {
+            position: absolute;
+            bottom: 110%;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #22c55e; /* green-500 */
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        /* Tab styles */
+        .tab-button.active {
+            background-color: #0284c7; /* sky-600 */
+            color: white;
+        }
+        /* Comparison table highlight */
+        .highlight-best {
+            background-color: rgba(34, 197, 94, 0.2);
+            font-weight: 700;
+        }
+        .dark .highlight-best {
+            color: #86efac; /* green-300 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 dark:bg-slate-900 dark:text-white min-h-screen flex flex-col items-center pt-10 px-4">
+
+    <!-- Header Section -->
+    <header class="text-center mb-8 max-w-4xl relative w-full">
+        <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-sky-500 to-blue-600">SaberLab</h1>
+        <p class="text-gray-500 dark:text-slate-400 mt-2">An advanced suite of baseball statistical tools.</p>
+        <button id="theme-toggle" class="absolute top-0 right-4 p-2 rounded-full text-gray-500 dark:text-slate-400 bg-gray-200 dark:bg-slate-800 hover:bg-gray-300 dark:hover:bg-slate-700 transition-colors">
+            <svg id="theme-toggle-dark-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+            <svg id="theme-toggle-light-icon" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM10 16a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM3.05 4.54a1 1 0 00-1.414 1.414l.707.707a1 1 0 101.414-1.414l-.707-.707zM16.95 15.46a1 1 0 010 1.414l-.707.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM4.54 16.95a1 1 0 00-1.414-1.414l.707.707a1 1 0 101.414 1.414l-.707.707z" fill-rule="evenodd" clip-rule="evenodd"></path></svg>
+        </button>
+    </header>
+
+    <!-- Welcome Section -->
+    <section class="text-center mb-10 max-w-3xl mx-auto">
+        <h2 class="text-3xl font-bold text-gray-800 dark:text-slate-100 mb-4">Welcome to the SaberLab</h2>
+        <p class="text-gray-600 dark:text-slate-400 text-lg">
+            Select a tool below to manually enter stats for any player. Dive deep into the numbers that define the game and create custom comparisons.
+        </p>
+    </section>
+    
+    <!-- Main Content -->
+    <main class="w-full max-w-4xl">
+
+        <!-- Tab Navigation Section -->
+        <section id="tab-nav" class="mb-8 p-4 bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 calculator-card max-w-4xl mx-auto">
+            <div class="flex flex-wrap justify-center gap-3">
+                <button data-target="player-comparison" class="tab-button bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 text-gray-800 dark:text-white font-semibold py-2 px-4 rounded-md transition-colors text-sm active">Player Comparison</button>
+                <button data-target="hitting-calculator" class="tab-button bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 text-gray-800 dark:text-white font-semibold py-2 px-4 rounded-md transition-colors text-sm">Hitting Calculator</button>
+                <button data-target="pitching-calculator" class="tab-button bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 text-gray-800 dark:text-white font-semibold py-2 px-4 rounded-md transition-colors text-sm">Pitching Calculator</button>
+                <button data-target="baserunning-tools" class="tab-button bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 text-gray-800 dark:text-white font-semibold py-2 px-4 rounded-md transition-colors text-sm">Baserunning & Tools</button>
+                <button data-target="projector-calculator" class="tab-button bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 text-gray-800 dark:text-white font-semibold py-2 px-4 rounded-md transition-colors text-sm">Stat Projector</button>
+                <button data-target="glossary" class="tab-button bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 text-gray-800 dark:text-white font-semibold py-2 px-4 rounded-md transition-colors text-sm">Glossary</button>
+                <button data-target="about-me" class="tab-button bg-gray-200 dark:bg-slate-700 hover:bg-gray-300 dark:hover:bg-slate-600 text-gray-800 dark:text-white font-semibold py-2 px-4 rounded-md transition-colors text-sm">About The Creator</button>
+            </div>
+        </section>
+
+        <!-- Toggle Averages Button -->
+        <div class="text-center mb-6">
+            <button id="toggle-averages-btn" class="bg-gray-400 dark:bg-slate-600 hover:bg-gray-500 dark:hover:bg-slate-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                Display League Averages
+            </button>
+        </div>
+        
+        <div id="calculator-container">
+
+            <!-- Player Comparison Tool -->
+            <div id="player-comparison" class="calculator-section mb-8 p-6 bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 calculator-card">
+                <h2 class="text-2xl font-bold mb-4 text-sky-600 dark:text-sky-400 text-center">Custom Player Comparison</h2>
+                <div class="flex flex-col gap-4 items-center mb-6">
+                    <div class="flex items-center justify-center p-1 rounded-lg bg-gray-200 dark:bg-slate-700">
+                        <button id="compare-hitter-btn" class="comparison-type-btn bg-sky-600 text-white font-semibold py-2 px-4 rounded-md transition-colors text-sm">Hitters</button>
+                        <button id="compare-pitcher-btn" class="comparison-type-btn text-gray-600 dark:text-slate-300 font-semibold py-2 px-4 rounded-md transition-colors text-sm">Pitchers</button>
+                    </div>
+                    <div class="flex items-center justify-center gap-4">
+                        <div id="comparison-count-selector" class="flex justify-center gap-2">
+                            <button data-count="2" class="comparison-count-btn bg-sky-800 text-white font-semibold py-1 px-3 rounded-md transition-colors text-sm">2 Players</button>
+                            <button data-count="3" class="comparison-count-btn bg-gray-300 dark:bg-slate-700 text-gray-800 dark:text-white font-semibold py-1 px-3 rounded-md transition-colors text-sm">3 Players</button>
+                            <button data-count="4" class="comparison-count-btn bg-gray-300 dark:bg-slate-700 text-gray-800 dark:text-white font-semibold py-1 px-3 rounded-md transition-colors text-sm">4 Players</button>
+                        </div>
+                        <button id="reset-comparison" title="Reset All Players" class="bg-red-600 hover:bg-red-700 text-white font-bold p-2 rounded-full transition-colors text-sm shadow">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 110 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" /></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="comparison-slots-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <!-- Player Slots will be dynamically inserted here by JS -->
+                </div>
+
+                <div id="comparison-table-container" class="overflow-x-auto">
+                    <!-- Comparison table will be dynamically inserted here -->
+                </div>
+            </div>
+            
+            <!-- Hitting Calculator -->
+            <div id="hitting-calculator" class="calculator-section hidden mb-8 p-6 bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 calculator-card">
+                <h2 class="text-2xl font-bold mb-6 text-sky-600 dark:text-sky-400 text-center">Advanced Hitting Calculator</h2>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <input type="number" id="h-abs" placeholder="At-Bats (AB)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500 transition-colors">
+                    <input type="number" id="h-hits" placeholder="Total Hits (H)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500 transition-colors">
+                    <input type="number" id="h-2b" placeholder="Doubles (2B)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500 transition-colors">
+                    <input type="number" id="h-3b" placeholder="Triples (3B)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500 transition-colors">
+                    <input type="number" id="h-hr" placeholder="Home Runs (HR)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500 transition-colors">
+                    <input type="number" id="h-walks" placeholder="Walks (BB)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="h-hbp" placeholder="Hit By Pitch (HBP)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="h-sf" placeholder="Sacrifice Flies (SF)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="h-so" placeholder="Strikeouts (SO)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div class="mt-6 flex justify-center items-center gap-4 flex-wrap">
+                    <button id="clear-hitting" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                        Clear Inputs
+                    </button>
+                    <button id="add-to-comparison-hitter" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                        Add to Comparison
+                    </button>
+                     <div class="relative">
+                        <button id="share-hitting" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                            Share Stats
+                        </button>
+                        <div id="copy-confirm-hitting" class="copy-confirmation">Copied!</div>
+                    </div>
+                </div>
+                <!-- Hitting Results -->
+                <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 text-center">
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">AVG</p><p id="res-avg" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">.000</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-avg">Avg: .000</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">OBP</p><p id="res-obp" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">.000</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-obp">Avg: .000</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">SLG</p><p id="res-slg" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">.000</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-slg">Avg: .000</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">OPS</p><p id="res-ops" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">.000</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-ops">Avg: .000</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400 tooltip-container">wOBA<span class="tooltip-icon">?</span><span class="tooltip-text">Weighted On-Base Average measures a hitter's overall offensive value. Unlike OBP, it credits hitters for how they reach base (e.g. a HR is worth more than a walk).</span></p><p id="res-woba" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">.000</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-woba">Avg: .000</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400 tooltip-container">ISO<span class="tooltip-icon">?</span><span class="tooltip-text">Isolated Power measures a hitter's raw power by calculating (Slugging % - Batting Avg). It shows how often a player gets extra-base hits.</span></p><p id="res-iso" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">.000</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-iso">Avg: .000</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400 tooltip-container">BABIP<span class="tooltip-icon">?</span><span class="tooltip-text">Batting Average on Balls In Play measures how many of a batter's balls in play go for a hit. A very high or low BABIP can suggest good or bad luck.</span></p><p id="res-babip" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">.000</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-babip">Avg: .000</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">K%</p><p id="res-k-pct" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.0%</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-k-pct">Avg: 0.0%</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">BB%</p><p id="res-bb-pct" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.0%</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-bb-pct">Avg: 0.0%</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Total Bases</p><p id="res-tb" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text">&nbsp;</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">XBH</p><p id="res-xbh" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text">&nbsp;</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">PA</p><p id="res-pa" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text">&nbsp;</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Runs Created</p><p id="res-rc" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.0</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text">&nbsp;</p></div>
+                </div>
+            </div>
+            
+            <!-- Pitching Calculator -->
+            <div id="pitching-calculator" class="calculator-section hidden mb-8 p-6 bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 calculator-card">
+                <h2 class="text-2xl font-bold mb-6 text-sky-600 dark:text-sky-400 text-center">Advanced Pitching Calculator</h2>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                    <input type="number" id="p-ip" placeholder="Innings Pitched (IP)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="p-er" placeholder="Earned Runs (ER)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="p-hits" placeholder="Hits Allowed (H)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="p-walks" placeholder="Walks (BB)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="p-so" placeholder="Strikeouts (SO)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="p-hr" placeholder="Home Runs (HR)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="p-hbp" placeholder="Hit Batters (HBP)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="p-bf" placeholder="Batters Faced (BF)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div class="mt-6 flex justify-center items-center gap-4 flex-wrap">
+                     <button id="clear-pitching" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                        Clear Inputs
+                    </button>
+                    <button id="add-to-comparison-pitcher" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                        Add to Comparison
+                    </button>
+                     <div class="relative inline-block">
+                        <button id="share-pitching" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                            Share Stats
+                        </button>
+                        <div id="copy-confirm-pitching" class="copy-confirmation">Copied!</div>
+                    </div>
+                </div>
+                <!-- Pitching Results -->
+                <div class="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 text-center">
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">ERA</p><p id="res-era" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.00</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-era">Avg: 0.00</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">WHIP</p><p id="res-whip" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.000</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-whip">Avg: 0.000</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400 tooltip-container">FIP<span class="tooltip-icon">?</span><span class="tooltip-text">Fielding Independent Pitching estimates a pitcher's ERA based only on outcomes they control (HR, BB, HBP, SO), removing the effect of defense.</span></p><p id="res-fip" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.00</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-fip">Avg: 0.00</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">K/9</p><p id="res-k9" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.00</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-k9">Avg: 0.00</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">BB/9</p><p id="res-bb9" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.00</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-bb9">Avg: 0.00</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">HR/9</p><p id="res-hr9" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.00</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-hr9">Avg: 0.00</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">K/BB</p><p id="res-kbb" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.00</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text">&nbsp;</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">K%</p><p id="res-pk-pct" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.0%</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-pk-pct">Avg: 0.0%</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">BB%</p><p id="res-pbb-pct" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.0%</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-pbb-pct">Avg: 0.0%</p></div>
+                    <div class="result-box p-3 rounded-md transition-transform hover:scale-105"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">OBA</p><p id="res-oba" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">.000</p><p class="text-xs text-gray-400 dark:text-slate-500 hidden league-average-text" id="avg-oba">Avg: .000</p></div>
+                </div>
+            </div>
+
+            <!-- Baserunning & Target Average Tools -->
+            <div id="baserunning-tools" class="calculator-section hidden mb-8 p-6 bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 calculator-card">
+                <h2 class="text-2xl font-bold mb-6 text-sky-600 dark:text-sky-400 text-center">Baserunning & Tools</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Baserunning -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-gray-700 dark:text-slate-300 text-center">Baserunning Calculator</h3>
+                        <div class="flex gap-4">
+                            <input type="number" id="br-sb" placeholder="Stolen Bases (SB)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <input type="number" id="br-cs" placeholder="Caught Stealing (CS)" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        </div>
+                        <div class="mt-4 text-center result-box p-3 rounded-md">
+                            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Stolen Base %</p>
+                            <p id="res-sb-pct" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0.0%</p>
+                        </div>
+                    </div>
+                    <!-- Target Average -->
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 text-gray-700 dark:text-slate-300 text-center">Target Average Calculator</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <input type="number" id="ta-h" placeholder="Current Hits" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <input type="number" id="ta-ab" placeholder="Current ABs" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <input type="number" step="0.001" id="ta-target" placeholder="Target AVG (e.g. .300)" class="w-full col-span-2 px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        </div>
+                        <div class="mt-4 text-center result-box p-3 rounded-md">
+                            <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Consecutive Hits Needed</p>
+                            <p id="res-ta-needed" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p>
+                        </div>
+                    </div>
+                </div>
+                 <div class="mt-8 flex justify-center items-center gap-4">
+                    <button id="clear-tools" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                        Clear Inputs
+                    </button>
+                     <div class="relative">
+                        <button id="share-tools" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                            Share Tools
+                        </button>
+                        <div id="copy-confirm-tools" class="copy-confirmation">Copied!</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stat Projector -->
+            <div id="projector-calculator" class="calculator-section hidden mb-8 p-6 bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 calculator-card">
+                <h2 class="text-2xl font-bold mb-6 text-sky-600 dark:text-sky-400 text-center">162-Game Stat Projector</h2>
+                
+                <!-- Hitter Projector Section -->
+                <h3 class="text-xl font-semibold mb-4 text-gray-700 dark:text-slate-300 text-center">Hitter Projections</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <input type="number" id="proj-h-gp" placeholder="Games Played" class="w-full col-span-2 md:col-span-4 px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="proj-h-h" placeholder="Hits" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="proj-h-hr" placeholder="Home Runs" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="proj-h-rbi" placeholder="RBIs" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="proj-h-so" placeholder="Strikeouts" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="proj-h-r" placeholder="Runs" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="proj-h-bb" placeholder="Walks" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="proj-h-2b" placeholder="Doubles" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <input type="number" id="proj-h-sb" placeholder="Stolen Bases" class="w-full px-3 py-2 bg-gray-200 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+                <div class="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div class="result-box p-3 rounded-md"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Projected Hits</p><p id="proj-res-h-h" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p></div>
+                    <div class="result-box p-3 rounded-md"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Projected HRs</p><p id="proj-res-h-hr" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p></div>
+                    <div class="result-box p-3 rounded-md"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Projected RBIs</p><p id="proj-res-h-rbi" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p></div>
+                    <div class="result-box p-3 rounded-md"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Projected SOs</p><p id="proj-res-h-so" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p></div>
+                    <div class="result-box p-3 rounded-md"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Projected Runs</p><p id="proj-res-h-r" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p></div>
+                    <div class="result-box p-3 rounded-md"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Projected Walks</p><p id="proj-res-h-bb" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p></div>
+                    <div class="result-box p-3 rounded-md"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Projected 2Bs</p><p id="proj-res-h-2b" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p></div>
+                    <div class="result-box p-3 rounded-md"><p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">Projected SBs</p><p id="proj-res-h-sb" class="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">0</p></div>
+                </div>
+
+                <div class="mt-8 flex justify-center items-center gap-4">
+                    <button id="clear-projector" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                        Clear Inputs
+                    </button>
+                     <div class="relative">
+                        <button id="share-projector" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 ease-in-out shadow-md hover:shadow-lg">
+                            Share Projections
+                        </button>
+                        <div id="copy-confirm-projector" class="copy-confirmation">Copied!</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Glossary Section -->
+            <div id="glossary" class="calculator-section hidden mb-8 p-6 bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 calculator-card">
+                <h2 class="text-2xl font-bold mb-6 text-sky-600 dark:text-sky-400 text-center">Glossary & Stat Library</h2>
+                <div class="space-y-4">
+                    <!-- Hitting Stats -->
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-700 dark:text-slate-300 border-b border-gray-200 dark:border-slate-600 pb-2 mb-3">Hitting Metrics</h3>
+                        <div class="space-y-2" id="hitting-glossary">
+                            <!-- Accordion items will be generated by JS -->
+                        </div>
+                    </div>
+                    <!-- Pitching Stats -->
+                    <div>
+                        <h3 class="text-xl font-semibold text-gray-700 dark:text-slate-300 border-b border-gray-200 dark:border-slate-600 pb-2 mb-3 mt-6">Pitching Metrics</h3>
+                        <div class="space-y-2" id="pitching-glossary">
+                            <!-- Accordion items will be generated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- About Me Section -->
+            <section id="about-me" class="calculator-section hidden text-center max-w-3xl mx-auto p-6 bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 calculator-card">
+                <h2 class="text-2xl font-bold text-gray-800 dark:text-slate-100 mb-4">About The Creator</h2>
+                <p class="text-gray-600 dark:text-slate-400">
+                    The SaberLab was created by Joey Feiler, a third-year student at Millersville University majoring in Accounting. He is an avid baseball fan, who loves the Baltimore Orioles. He wanted to leverage his love for numbers and baseball to create something he could share with baseball fans around the world. If you have any suggestions for the SaberLab, or want to share your feedback, please reach out to Joey at <a href="mailto:joeyfeiler23@gmail.com" class="text-sky-500 dark:text-sky-400 hover:underline">joeyfeiler23@gmail.com</a>. Thanks and enjoy!
+                </p>
+            </section>
+        </div>
+    </main>
+
+    <!-- Notification Element -->
+    <div id="notification" class="fixed top-0 left-1/2 -translate-x-1/2 -translate-y-full w-full max-w-md p-4 rounded-b-lg shadow-lg text-white text-center font-semibold transition-transform duration-300 ease-in-out z-50">
+        <p id="notification-message"></p>
+    </div>
+
+    <footer class="text-center text-gray-500 dark:text-slate-600 py-6 mt-auto">
+        <p>&copy; 2025 SaberLab. All data is for demonstration purposes.</p>
+        <p class="text-xs mt-1">League average data based on the 2024 MLB season.</p>
+    </footer>
+
+    <script>
+        // --- CONSTANTS ---
+        const FIP_CONSTANT = 3.20;
+        const WOBA_WEIGHTS = { BB: 0.69, HBP: 0.72, _1B: 0.89, _2B: 1.27, _3B: 1.62, HR: 2.10 };
+        const LEAGUE_AVERAGES = {
+            HITTER: { AVG: ".244", OBP: ".314", SLG: ".399", OPS: ".713", wOBA: ".312", ISO: ".155", BABIP: ".292", K_PCT: "22.4%", BB_PCT: "8.3%" },
+            PITCHER: { ERA: "4.18", WHIP: "1.290", FIP: "4.20", K9: "8.50", BB9: "3.20", HR9: "1.15", K_PCT: "22.4%", BB_PCT: "8.3%", OBA: ".244" }
+        };
+
+        // --- UTILITY FUNCTIONS ---
+        const formatStat = (num) => isNaN(num) || !isFinite(num) ? '.000' : num.toFixed(3).substring(1);
+        const formatOps = (num) => {
+            if (isNaN(num) || !isFinite(num)) return '.000';
+            const formatted = num.toFixed(3);
+            return num < 1 ? formatted.substring(1) : formatted;
+        };
+        const formatPercentage = (num) => isNaN(num) || !isFinite(num) ? '0.0%' : (num * 100).toFixed(1) + '%';
+        const formatRatio = (num) => isNaN(num) || !isFinite(num) ? '0.00' : num.toFixed(2);
+        const formatWhip = (num) => isNaN(num) || !isFinite(num) ? '0.000' : num.toFixed(3);
+        const formatInteger = (num) => isNaN(num) || !isFinite(num) ? '0' : Math.round(num);
+        const formatDecimal = (num) => isNaN(num) || !isFinite(num) ? '0.0' : num.toFixed(1);
+
+        // --- CALCULATOR LOGIC (HITTING & PITCHING) ---
+        const hInputs = { ab: document.getElementById('h-abs'), h: document.getElementById('h-hits'), bb: document.getElementById('h-walks'), hbp: document.getElementById('h-hbp'), sf: document.getElementById('h-sf'), so: document.getElementById('h-so'), _2b: document.getElementById('h-2b'), _3b: document.getElementById('h-3b'), hr: document.getElementById('h-hr') };
+        const hResults = { avg: document.getElementById('res-avg'), obp: document.getElementById('res-obp'), slg: document.getElementById('res-slg'), ops: document.getElementById('res-ops'), iso: document.getElementById('res-iso'), babip: document.getElementById('res-babip'), kPct: document.getElementById('res-k-pct'), woba: document.getElementById('res-woba'), bbPct: document.getElementById('res-bb-pct'), tb: document.getElementById('res-tb'), xbh: document.getElementById('res-xbh'), pa: document.getElementById('res-pa'), rc: document.getElementById('res-rc') };
+        const pInputs = { ip: document.getElementById('p-ip'), er: document.getElementById('p-er'), h: document.getElementById('p-hits'), bb: document.getElementById('p-walks'), so: document.getElementById('p-so'), hr: document.getElementById('p-hr'), hbp: document.getElementById('p-hbp'), bf: document.getElementById('p-bf') };
+        const pResults = { era: document.getElementById('res-era'), whip: document.getElementById('res-whip'), fip: document.getElementById('res-fip'), k9: document.getElementById('res-k9'), bb9: document.getElementById('res-bb9'), hr9: document.getElementById('res-hr9'), kbb: document.getElementById('res-kbb'), pkPct: document.getElementById('res-pk-pct'), pbbPct: document.getElementById('res-pbb-pct'), oba: document.getElementById('res-oba') };
+
+        function getHittingStats(stats) {
+            const ab = stats.ab || 0; const h = stats.h || 0; const bb = stats.bb || 0; const hbp = stats.hbp || 0;
+            const sf = stats.sf || 0; const so = stats.so || 0; const _2b = stats._2b || 0;
+            const _3b = stats._3b || 0; const hr = stats.hr || 0;
+            const extraBaseHits = _2b + _3b + hr; const _1b = h - extraBaseHits;
+            if (_1b < 0) return null;
+            const tb = (_1b * 1) + (_2b * 2) + (_3b * 3) + (hr * 4); const pa = ab + bb + hbp + sf;
+            const avg = ab > 0 ? h / ab : 0; const obp = pa > 0 ? (h + bb + hbp) / pa : 0;
+            const slg = ab > 0 ? tb / ab : 0; const ops = obp + slg; const iso = slg - avg;
+            const babipDenom = ab - so - hr + sf; const babip = babipDenom > 0 ? (h - hr) / babipDenom : 0;
+            const kPct = pa > 0 ? so / pa : 0; const bbPct = pa > 0 ? bb / pa : 0;
+            const wobaNumerator = (WOBA_WEIGHTS.BB * bb) + (WOBA_WEIGHTS.HBP * hbp) + (WOBA_WEIGHTS._1B * _1b) + (WOBA_WEIGHTS._2B * _2b) + (WOBA_WEIGHTS._3B * _3b) + (WOBA_WEIGHTS.HR * hr);
+            const woba = pa > 0 ? wobaNumerator / pa : 0; const rcDenom = ab + bb;
+            const rc = rcDenom > 0 ? ((h + bb) * tb) / rcDenom : 0;
+            return { name: stats.name, ab, h, bb, hr, so, rbi: stats.rbi || 0, AVG: formatStat(avg), OBP: formatStat(obp), SLG: formatStat(slg), OPS: formatOps(ops), ISO: formatStat(iso), wOBA: formatStat(woba), TB: formatInteger(tb), RC: formatDecimal(rc), K_PCT: kPct, BB_PCT: bbPct, BABIP: babip };
+        }
+        function getPitchingStats(stats) {
+            const ip = stats.ip || 0; const er = stats.er || 0; const h = stats.h || 0; const bb = stats.bb || 0;
+            const so = stats.so || 0; const hr = stats.hr || 0; const hbp = stats.hbp || 0; const bf = stats.bf || 0;
+            const era = ip > 0 ? (er / ip) * 9 : 0; const whip = ip > 0 ? (bb + h) / ip : 0;
+            const fipNumerator = (hr * 13) + (3 * (bb + hbp)) - (2 * so);
+            const fip = ip > 0 ? (fipNumerator / ip) + FIP_CONSTANT : 0;
+            const k9 = ip > 0 ? (so / ip) * 9 : 0;
+            return { name: stats.name, ip, h, bb, hr, so, er, ERA: formatRatio(era), WHIP: formatWhip(whip), FIP: formatRatio(fip), K9: formatRatio(k9), SO: so };
+        }
+        
+        function calculateHittingStats() {
+            const stats = {}; for (const key in hInputs) { stats[key] = parseInt(hInputs[key].value) || 0; }
+            const calculated = getHittingStats(stats);
+            if (!calculated) {
+                [hInputs.h, hInputs._2b, hInputs._3b, hInputs.hr].forEach(f => f.classList.add('!border-red-500'));
+                Object.values(hResults).forEach(res => res.textContent = "N/A"); hResults.kPct.textContent = "N/A %"; hResults.bbPct.textContent = "N/A %"; return;
+            }
+            [hInputs.h, hInputs._2b, hInputs._3b, hInputs.hr].forEach(f => f.classList.remove('!border-red-500'));
+            hResults.avg.textContent = calculated.AVG; hResults.obp.textContent = calculated.OBP; hResults.slg.textContent = calculated.SLG;
+            hResults.ops.textContent = calculated.OPS; hResults.iso.textContent = calculated.ISO; hResults.woba.textContent = calculated.wOBA;
+            hResults.tb.textContent = calculated.TB; hResults.rc.textContent = calculated.RC;
+            const pa = (stats.ab || 0) + (stats.bb || 0) + (stats.hbp || 0) + (stats.sf || 0);
+            const babipDenom = (stats.ab || 0) - (stats.so || 0) - (stats.hr || 0) + (stats.sf || 0);
+            hResults.babip.textContent = formatStat(babipDenom > 0 ? ((stats.h || 0) - (stats.hr || 0)) / babipDenom : 0);
+            hResults.kPct.textContent = formatPercentage(pa > 0 ? (stats.so || 0) / pa : 0);
+            hResults.bbPct.textContent = formatPercentage(pa > 0 ? (stats.bb || 0) / pa : 0);
+            hResults.xbh.textContent = formatInteger((stats._2b || 0) + (stats._3b || 0) + (stats.hr || 0)); hResults.pa.textContent = formatInteger(pa);
+        }
+        Object.values(hInputs).forEach(input => input.addEventListener('input', calculateHittingStats));
+
+        function calculatePitchingStats() {
+            const stats = {}; for (const key in pInputs) { stats[key] = parseFloat(pInputs[key].value) || 0; }
+            const calculated = getPitchingStats(stats);
+            const bf = stats.bf || 0; const bb = stats.bb || 0; const h = stats.h || 0;
+            const hbp = stats.hbp || 0; const so = stats.so || 0;
+            pResults.era.textContent = calculated.ERA; pResults.whip.textContent = calculated.WHIP;
+            pResults.fip.textContent = calculated.FIP; pResults.k9.textContent = calculated.K9;
+            pResults.bb9.textContent = formatRatio(stats.ip > 0 ? (bb / stats.ip) * 9 : 0);
+            pResults.hr9.textContent = formatRatio(stats.ip > 0 ? (stats.hr / stats.ip) * 9 : 0);
+            pResults.kbb.textContent = formatRatio(bb > 0 ? so / bb : 0);
+            pResults.pkPct.textContent = formatPercentage(bf > 0 ? so / bf : 0);
+            pResults.pbbPct.textContent = formatPercentage(bf > 0 ? bb / bf : 0);
+            pResults.oba.textContent = formatStat(bf > 0 ? (h + bb + hbp) / bf : 0);
+        }
+        Object.values(pInputs).forEach(input => input.addEventListener('input', calculatePitchingStats));
+
+        // --- BASERUNNING & TOOLS LOGIC ---
+        const brInputs = { sb: document.getElementById('br-sb'), cs: document.getElementById('br-cs') };
+        const brResults = { sbPct: document.getElementById('res-sb-pct') };
+        const taInputs = { h: document.getElementById('ta-h'), ab: document.getElementById('ta-ab'), target: document.getElementById('ta-target') };
+        const taResults = { needed: document.getElementById('res-ta-needed') };
+
+        function calculateBaserunningStats() {
+            const sb = parseInt(brInputs.sb.value) || 0; const cs = parseInt(brInputs.cs.value) || 0;
+            const attempts = sb + cs; const sbPct = attempts > 0 ? sb / attempts : 0;
+            brResults.sbPct.textContent = formatPercentage(sbPct);
+        }
+        Object.values(brInputs).forEach(input => input.addEventListener('input', calculateBaserunningStats));
+        function calculateTargetAverage() {
+            const h = parseInt(taInputs.h.value) || 0; const ab = parseInt(taInputs.ab.value) || 0;
+            const target = parseFloat(taInputs.target.value) || 0;
+            if (target === 0 || target >= 1) { taResults.needed.textContent = '–'; return; }
+            const hitsNeeded = (target * ab - h) / (1 - target);
+            if (hitsNeeded < 0) { taResults.needed.textContent = '0'; }
+            else if (!isFinite(hitsNeeded)) { taResults.needed.textContent = '–'; }
+            else { taResults.needed.textContent = Math.ceil(hitsNeeded); }
+        }
+        Object.values(taInputs).forEach(input => input.addEventListener('input', calculateTargetAverage));
+
+        // --- STAT PROJECTOR LOGIC ---
+        const projHInputs = { gp: document.getElementById('proj-h-gp'), h: document.getElementById('proj-h-h'), hr: document.getElementById('proj-h-hr'), rbi: document.getElementById('proj-h-rbi'), so: document.getElementById('proj-h-so'), r: document.getElementById('proj-h-r'), bb: document.getElementById('proj-h-bb'), _2b: document.getElementById('proj-h-2b'), sb: document.getElementById('proj-h-sb') };
+        const projHResults = { h: document.getElementById('proj-res-h-h'), hr: document.getElementById('proj-res-h-hr'), rbi: document.getElementById('proj-res-h-rbi'), so: document.getElementById('proj-res-h-so'), r: document.getElementById('proj-res-h-r'), bb: document.getElementById('proj-res-h-bb'), _2b: document.getElementById('proj-res-h-2b'), sb: document.getElementById('proj-res-h-sb') };
+        
+        function calculateHitterProjections() {
+            const gp = parseInt(projHInputs.gp.value) || 0;
+            if (gp === 0) { Object.values(projHResults).forEach(res => res.textContent = '0'); return; }
+            const factor = 162 / gp;
+            for (const key in projHResults) {
+                projHResults[key].textContent = formatInteger((parseInt(projHInputs[key].value) || 0) * factor);
+            }
+        }
+        Object.values(projHInputs).forEach(input => input.addEventListener('input', calculateHitterProjections));
+        
+        // --- CUSTOM COMPARISON LOGIC ---
+        let comparisonPlayers = [null, null, null, null]; let numToCompare = 2; let comparisonType = 'hitter';
+        const comparisonSlotsContainer = document.getElementById('comparison-slots-container');
+        const comparisonTableContainer = document.getElementById('comparison-table-container');
+        const compareHitterBtn = document.getElementById('compare-hitter-btn');
+        const comparePitcherBtn = document.getElementById('compare-pitcher-btn');
+        const addToComparisonHitterBtn = document.getElementById('add-to-comparison-hitter');
+        const addToComparisonPitcherBtn = document.getElementById('add-to-comparison-pitcher');
+        const resetComparisonBtn = document.getElementById('reset-comparison');
+
+        const hitterStatKeys = ['ab', 'h', '_2b', '_3b', 'hr', 'bb', 'hbp', 'sf', 'so'];
+        const pitcherStatKeys = ['ip', 'er', 'h', 'bb', 'so', 'hr', 'hbp', 'bf'];
+
+        function createComparisonSlot(index) {
+            const i = index + 1;
+            const slot = document.createElement('div');
+            slot.className = 'p-4 bg-gray-200 dark:bg-slate-700/50 rounded-lg space-y-2';
+            let inputsHTML = `
+                <div class="flex justify-between items-center">
+                    <input type="text" id="compare-name-${i}" placeholder="Player ${i} Name" class="w-full px-3 py-2 bg-gray-100 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm">
+                    <button class="clear-player-btn ml-2 text-gray-400 dark:text-slate-400 hover:text-red-500 dark:hover:text-red-400" data-index="${index}" title="Clear Player ${i}">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                    </button>
+                </div>`;
+            const keys = comparisonType === 'hitter' ? hitterStatKeys : pitcherStatKeys;
+            
+            inputsHTML += `<div class="grid grid-cols-2 gap-2">`
+            keys.forEach(key => {
+                inputsHTML += `<input type="number" id="compare-${key}-${i}" placeholder="${key.replace('_','').toUpperCase()}" class="w-full px-3 py-2 bg-gray-100 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-md focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm">`;
+            });
+            inputsHTML += `</div>`
+
+            slot.innerHTML = inputsHTML;
+            return slot;
+        }
+
+        function renderComparisonSlots() {
+            comparisonSlotsContainer.innerHTML = '';
+            for (let i = 0; i < numToCompare; i++) {
+                comparisonSlotsContainer.appendChild(createComparisonSlot(i));
+            }
+            // Add event listeners after creation
+            for (let i = 0; i < numToCompare; i++) {
+                document.getElementById(`compare-name-${i + 1}`).addEventListener('input', () => handleStatInputChange(i));
+                document.querySelector(`.clear-player-btn[data-index="${i}"]`).addEventListener('click', () => clearComparisonPlayer(i));
+                const keys = comparisonType === 'hitter' ? hitterStatKeys : pitcherStatKeys;
+                keys.forEach(key => {
+                    document.getElementById(`compare-${key}-${i + 1}`).addEventListener('input', () => handleStatInputChange(i));
+                });
+            }
+            // Repopulate with existing data
+            for(let i = 0; i < numToCompare; i++) {
+                if(comparisonPlayers[i]) {
+                    populateSlotWithData(i, comparisonPlayers[i].rawStats);
+                }
+            }
+        }
+
+        function handleStatInputChange(index) {
+            const stats = { name: document.getElementById(`compare-name-${index + 1}`).value.trim() };
+            const keys = comparisonType === 'hitter' ? hitterStatKeys : pitcherStatKeys;
+            let allInputsEmpty = true;
+            keys.forEach(key => {
+                const inputVal = document.getElementById(`compare-${key}-${index + 1}`).value;
+                if (inputVal) allInputsEmpty = false;
+                stats[key] = parseFloat(inputVal) || 0;
+            });
+
+            if (allInputsEmpty) {
+                comparisonPlayers[index] = null;
+            } else {
+                const calculatedStats = comparisonType === 'hitter' ? getHittingStats(stats) : getPitchingStats(stats);
+                if(calculatedStats) calculatedStats.rawStats = stats;
+                comparisonPlayers[index] = calculatedStats;
+            }
+            renderComparisonTable();
+        }
+        
+        function clearComparisonPlayer(index) {
+            comparisonPlayers[index] = null;
+            document.getElementById(`compare-name-${index + 1}`).value = '';
+            const keys = comparisonType === 'hitter' ? hitterStatKeys : pitcherStatKeys;
+            keys.forEach(key => {
+                document.getElementById(`compare-${key}-${index + 1}`).value = '';
+            });
+            renderComparisonTable();
+        }
+        
+        function populateSlotWithData(index, rawStats) {
+            document.getElementById(`compare-name-${index + 1}`).value = rawStats.name || '';
+            const keys = comparisonType === 'hitter' ? hitterStatKeys : pitcherStatKeys;
+            keys.forEach(key => {
+                const inputEl = document.getElementById(`compare-${key}-${index + 1}`);
+                if (inputEl) inputEl.value = rawStats[key] || '';
+            });
+        }
+
+        addToComparisonHitterBtn.addEventListener('click', () => {
+            const stats = {};
+            let hasInput = false;
+            hitterStatKeys.forEach(key => {
+                stats[key] = parseFloat(hInputs[key].value) || 0;
+                if(hInputs[key].value) hasInput = true;
+            });
+            if (!hasInput) {
+                showNotification('Enter stats in the calculator first.', 'error');
+                return;
+            }
+            
+            let openSlot = comparisonPlayers.slice(0, numToCompare).findIndex(p => p === null);
+            if (openSlot === -1) {
+                 showNotification('All comparison slots are full. Clear a player to add a new one.', 'error');
+                 return;
+            }
+            
+            if(comparisonType !== 'hitter') {
+                compareHitterBtn.click();
+                setTimeout(() => populateAndCalculateSlot(openSlot, stats), 0);
+            } else {
+                populateAndCalculateSlot(openSlot, stats);
+            }
+        });
+
+        addToComparisonPitcherBtn.addEventListener('click', () => {
+            const stats = {};
+            let hasInput = false;
+            pitcherStatKeys.forEach(key => {
+                stats[key] = parseFloat(pInputs[key].value) || 0;
+                if(pInputs[key].value) hasInput = true;
+            });
+            if (!hasInput) {
+                showNotification('Enter stats in the calculator first.', 'error');
+                return;
+            }
+            
+            let openSlot = comparisonPlayers.slice(0, numToCompare).findIndex(p => p === null);
+            if (openSlot === -1) {
+                 showNotification('All comparison slots are full. Clear a player to add a new one.', 'error');
+                 return;
+            }
+            
+            if(comparisonType !== 'pitcher') {
+                comparePitcherBtn.click();
+                 setTimeout(() => populateAndCalculateSlot(openSlot, stats), 0);
+            } else {
+                 populateAndCalculateSlot(openSlot, stats);
+            }
+        });
+
+        function populateAndCalculateSlot(index, stats) {
+            populateSlotWithData(index, stats);
+            handleStatInputChange(index);
+            showTab('player-comparison');
+        }
+
+        function renderComparisonTable() {
+            const isHitter = comparisonType === 'hitter';
+            const statsToCompare = isHitter ? ['AVG', 'OBP', 'SLG', 'OPS', 'wOBA', 'HR', 'h', 'bb', 'so', 'TB'] : ['ERA', 'WHIP', 'FIP', 'K9', 'SO', 'IP', 'h', 'bb', 'hr'];
+            const lowerIsBetter = isHitter ? ['so'] : ['ERA', 'WHIP', 'FIP', 'h', 'bb', 'hr'];
+            let tableHTML = `<table class="w-full text-sm text-left text-gray-700 dark:text-slate-300 mt-4"><thead class="text-xs text-gray-500 dark:text-slate-400 uppercase bg-gray-50 dark:bg-slate-700"><tr><th scope="col" class="px-4 py-3">Stat</th>`;
+            for (let i = 0; i < numToCompare; i++) {
+                const player = comparisonPlayers[i];
+                const playerName = player && player.name ? player.name : document.getElementById(`compare-name-${i + 1}`)?.value.trim() || `Player ${i + 1}`;
+                tableHTML += `<th scope="col" class="px-4 py-3">${playerName}</th>`;
+            }
+            tableHTML += '</tr></thead><tbody>';
+            statsToCompare.forEach(statKey => {
+                tableHTML += `<tr class="border-b border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700/50"><td class="px-4 py-2 font-semibold">${statKey.toUpperCase()}</td>`;
+                const values = comparisonPlayers.slice(0, numToCompare).map(p => p ? parseFloat(p[statKey.toUpperCase()] || p[statKey.toLowerCase()]) : null);
+                let bestValue;
+                const validValues = values.filter(v => v !== null && !isNaN(v));
+                if (validValues.length > 0) { bestValue = lowerIsBetter.includes(statKey) ? Math.min(...validValues) : Math.max(...validValues); }
+                for (let i = 0; i < numToCompare; i++) {
+                    const player = comparisonPlayers[i]; const value = player ? (player[statKey.toUpperCase()] || player[statKey.toLowerCase()] || 'N/A') : '—';
+                    const isBest = (player && validValues.length > 1 && parseFloat(value) === bestValue);
+                    tableHTML += `<td class="px-4 py-2 ${isBest ? 'highlight-best' : ''}">${value}</td>`;
+                }
+                tableHTML += '</tr>';
+            });
+            tableHTML += '</tbody></table>'; comparisonTableContainer.innerHTML = tableHTML;
+        }
+
+        document.querySelectorAll('.comparison-count-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                numToCompare = parseInt(btn.dataset.count);
+                document.querySelectorAll('.comparison-count-btn').forEach(b => {
+                    b.classList.remove('bg-sky-800');
+                    b.classList.add('bg-gray-300', 'dark:bg-slate-700', 'text-gray-800', 'dark:text-white');
+                });
+                btn.classList.add('bg-sky-800');
+                btn.classList.remove('bg-gray-300', 'dark:bg-slate-700', 'text-gray-800', 'dark:text-white');
+                comparisonPlayers = [null, null, null, null]; renderComparisonSlots(); renderComparisonTable();
+            });
+        });
+
+        compareHitterBtn.addEventListener('click', () => {
+            comparisonType = 'hitter';
+            compareHitterBtn.classList.add('bg-sky-600', 'text-white'); 
+            compareHitterBtn.classList.remove('text-gray-600', 'dark:text-slate-300');
+            comparePitcherBtn.classList.remove('bg-sky-600', 'text-white'); 
+            comparePitcherBtn.classList.add('text-gray-600', 'dark:text-slate-300');
+            comparisonPlayers = [null, null, null, null]; renderComparisonSlots(); renderComparisonTable();
+        });
+        comparePitcherBtn.addEventListener('click', () => {
+            comparisonType = 'pitcher';
+            comparePitcherBtn.classList.add('bg-sky-600', 'text-white'); 
+            comparePitcherBtn.classList.remove('text-gray-600', 'dark:text-slate-300');
+            compareHitterBtn.classList.remove('bg-sky-600', 'text-white'); 
+            compareHitterBtn.classList.add('text-gray-600', 'dark:text-slate-300');
+            comparisonPlayers = [null, null, null, null]; renderComparisonSlots(); renderComparisonTable();
+        });
+        
+        resetComparisonBtn.addEventListener('click', () => {
+            for(let i = 0; i < numToCompare; i++) {
+                clearComparisonPlayer(i);
+            }
+        });
+
+
+        // --- CLEAR & SHARE BUTTON LOGIC ---
+        const clearHittingBtn = document.getElementById('clear-hitting'); const clearPitchingBtn = document.getElementById('clear-pitching'); const clearToolsBtn = document.getElementById('clear-tools'); const clearProjectorBtn = document.getElementById('clear-projector');
+        const shareHittingBtn = document.getElementById('share-hitting'); const sharePitchingBtn = document.getElementById('share-pitching'); const shareToolsBtn = document.getElementById('share-tools'); const shareProjectorBtn = document.getElementById('share-projector');
+
+        function clearAllInputs() { clearHittingInputs(); clearPitchingInputs(); clearToolsInputs(); clearProjectorInputs(); }
+        function clearHittingInputs() { Object.values(hInputs).forEach(input => input.value = ''); calculateHittingStats(); }
+        function clearPitchingInputs() { Object.values(pInputs).forEach(input => input.value = ''); calculatePitchingStats(); }
+        function clearToolsInputs() { Object.values(brInputs).forEach(input => input.value = ''); Object.values(taInputs).forEach(input => input.value = ''); calculateBaserunningStats(); calculateTargetAverage(); }
+        function clearProjectorInputs() { Object.values(projHInputs).forEach(input => input.value = ''); calculateHitterProjections(); }
+        function shareHittingResults() { const text = `Player Stats (via SaberLab):\n- AVG: ${hResults.avg.textContent}\n- OBP: ${hResults.obp.textContent}\n- SLG: ${hResults.slg.textContent}\n- OPS: ${hResults.ops.textContent}\n- wOBA: ${hResults.woba.textContent}`; copyToClipboard(text, 'copy-confirm-hitting'); }
+        function sharePitchingResults() { const text = `Pitcher Stats (via SaberLab):\n- ERA: ${pResults.era.textContent}\n- WHIP: ${pResults.whip.textContent}\n- FIP: ${pResults.fip.textContent}\n- K/9: ${pResults.k9.textContent}\n- K/BB: ${pResults.kbb.textContent}`; copyToClipboard(text, 'copy-confirm-pitching'); }
+        function shareToolsResults() { const sbText = `SB%: ${brResults.sbPct.textContent}`; const targetAvgText = `To reach ${taInputs.target.value || '.000'} AVG, a player with ${taInputs.h.value || 0} H in ${taInputs.ab.value || 0} AB needs ${taResults.needed.textContent} consecutive hits.`; const text = `Tool Results (via SaberLab):\n- ${sbText}\n- ${targetAvgText}`; copyToClipboard(text, 'copy-confirm-tools'); }
+        function shareProjectorResults() { const text = `162-Game Projections (via SaberLab):\n- Hits: ${projHResults.h.textContent}\n- HR: ${projHResults.hr.textContent}\n- RBI: ${projHResults.rbi.textContent}\n- Runs: ${projHResults.r.textContent}\n- SB: ${projHResults.sb.textContent}`; copyToClipboard(text, 'copy-confirm-projector'); }
+
+        function copyToClipboard(text, id) {
+            const el = document.createElement('textarea'); el.value = text; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el);
+            const confirmation = document.getElementById(id); confirmation.style.opacity = '1'; confirmation.style.visibility = 'visible';
+            setTimeout(() => { confirmation.style.opacity = '0'; confirmation.style.visibility = 'hidden'; }, 2000);
+        }
+
+        clearHittingBtn.addEventListener('click', clearHittingInputs); clearPitchingBtn.addEventListener('click', clearPitchingInputs);
+        clearToolsBtn.addEventListener('click', clearToolsInputs); clearProjectorBtn.addEventListener('click', clearProjectorInputs);
+        shareHittingBtn.addEventListener('click', shareHittingResults); sharePitchingBtn.addEventListener('click', sharePitchingResults);
+        shareToolsBtn.addEventListener('click', shareToolsResults); shareProjectorBtn.addEventListener('click', shareProjectorResults);
+
+        // --- TOGGLE AVERAGES LOGIC ---
+        const toggleAvgBtn = document.getElementById('toggle-averages-btn');
+        const averageTexts = document.querySelectorAll('.league-average-text');
+
+        function toggleAverages() {
+            const isHidden = averageTexts[0].classList.contains('hidden');
+            averageTexts.forEach(text => { text.classList.toggle('hidden'); });
+            toggleAvgBtn.textContent = isHidden ? 'Hide League Averages' : 'Display League Averages';
+        }
+        toggleAvgBtn.addEventListener('click', toggleAverages);
+        
+        // --- TAB NAVIGATION LOGIC ---
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const calculatorSections = document.querySelectorAll('.calculator-section');
+
+        function showTab(targetId) {
+            calculatorSections.forEach(section => { section.classList.toggle('hidden', section.id !== targetId); });
+            tabButtons.forEach(button => { button.classList.toggle('active', button.dataset.target === targetId); });
+        }
+        tabButtons.forEach(button => { button.addEventListener('click', () => showTab(button.dataset.target)); });
+        
+
+        // --- GLOSSARY LOGIC ---
+        const glossaryData = {
+            hitting: [
+                { name: 'Batting Average (AVG)', description: 'The traditional measure of a hitter\'s success, representing the percentage of at-bats that result in a hit.', formula: 'Hits (H) / At-Bats (AB)', scale: { Elite: '.300+', Great: '.280+', Average: '.250', Poor: '.220-' } },
+                { name: 'On-Base Percentage (OBP)', description: 'Measures how frequently a batter reaches base per plate appearance. It includes hits, walks, and hit-by-pitches.', formula: '(H + BB + HBP) / (AB + BB + HBP + SF)', scale: { Elite: '.400+', Great: '.370+', Average: '.320', Poor: '.290-' } },
+                { name: 'Slugging Percentage (SLG)', description: 'Represents a hitter\'s power by weighting hits based on the number of bases. A double is worth twice as much as a single.', formula: 'Total Bases (TB) / At-Bats (AB)', scale: { Elite: '.550+', Great: '.500+', Average: '.400', Poor: '.350-' } },
+                { name: 'On-Base Plus Slugging (OPS)', description: 'A popular modern stat that combines OBP and SLG to provide a comprehensive look at a player\'s ability to get on base and hit for power.', formula: 'OBP + SLG', scale: { Elite: '.950+', Great: '.850+', Average: '.720', Poor: '.650-' } },
+                { name: 'Weighted On-Base Average (wOBA)', description: 'One of the most accurate measures of overall offensive value. It credits a hitter for *how* they reach base, assigning a value to each outcome (walk, single, home run, etc.) based on its run-scoring impact.', formula: 'Complex weighted formula (see calculators)', scale: { Elite: '.400+', Great: '.370+', Average: '.320', Poor: '.290-' } },
+                { name: 'Isolated Power (ISO)', description: 'Measures a hitter\'s raw power by showing their average extra bases per at-bat.', formula: 'Slugging % (SLG) - Batting Avg (AVG)', scale: { Elite: '.250+', Great: '.200+', Average: '.150', Poor: '.100-' } },
+                { name: 'Batting Average on Balls In Play (BABIP)', description: 'Measures a batter\'s success rate on balls they hit into the field of play. A number far from the league average (~.300) can indicate good or bad luck.', formula: '(H - HR) / (AB - SO - HR + SF)', scale: { High: '.350+', Average: '.300', Low: '.250-' } },
+                { name: 'Strikeout Percentage (K%)', description: 'The percentage of a batter\'s plate appearances that end in a strikeout.', formula: 'Strikeouts (SO) / Plate Appearances (PA)', scale: { Elite: '15%-', Great: '18%-', Average: '22%', Poor: '28%+' } },
+                { name: 'Walk Percentage (BB%)', description: 'The percentage of a batter\'s plate appearances that result in a walk.', formula: 'Walks (BB) / Plate Appearances (PA)', scale: { Elite: '15%+', Great: '12%+', Average: '8%', Poor: '5%-' } },
+                { name: 'Runs Created (RC)', description: 'A sabermetric stat that estimates the number of runs a player has contributed to their team.', formula: '(TB * (H + BB)) / (AB + BB)', scale: { Elite: '120+', Great: '100+', Average: '75', Poor: '50-' } }
+            ],
+            pitching: [
+                 { name: 'Earned Run Average (ERA)', description: 'The classic measure of pitcher performance, representing the number of earned runs a pitcher allows per nine innings.', formula: '(Earned Runs (ER) / Innings Pitched (IP)) * 9', scale: { Elite: '2.50-', Great: '3.20-', Average: '4.20', Poor: '5.00+' } },
+                 { name: 'Walks & Hits per Inning Pitched (WHIP)', description: 'Measures how many baserunners a pitcher allows per inning. A key indicator of control and the ability to prevent traffic on the bases.', formula: '(Walks (BB) + Hits (H)) / Innings Pitched (IP)', scale: { Elite: '1.00-', Great: '1.15-', Average: '1.30', Poor: '1.50+' } },
+                 { name: 'Fielding Independent Pitching (FIP)', description: 'Estimates a pitcher\'s ERA based only on outcomes they control (HR, BB, HBP, SO). It removes the effect of defense and luck, often providing a better measure of a pitcher\'s true skill.', formula: '((13*HR + 3*(BB+HBP) - 2*SO) / IP) + Constant', scale: { Elite: '2.90-', Great: '3.50-', Average: '4.20', Poor: '5.00+' } },
+                 { name: 'Strikeouts per Nine (K/9)', description: 'Measures a pitcher\'s dominance by showing how many strikeouts they average for every nine innings pitched.', formula: '(Strikeouts (SO) / Innings Pitched (IP)) * 9', scale: { Elite: '11.0+', Great: '9.5+', Average: '8.5', Poor: '7.0-' } },
+                 { name: 'Walks per Nine (BB/9)', description: 'Measures a pitcher\'s control by showing how many walks they average for every nine innings pitched.', formula: '(Walks (BB) / Innings Pitched (IP)) * 9', scale: { Elite: '2.0-', Great: '2.5-', Average: '3.2', Poor: '4.0+' } },
+                 { name: 'Strikeout-to-Walk Ratio (K/BB)', description: 'A simple but powerful measure of a pitcher\'s command, comparing how many strikeouts they get for every walk they allow.', formula: 'Strikeouts (SO) / Walks (BB)', scale: { Elite: '5.0+', Great: '4.0+', Average: '2.5', Poor: '1.5-' } }
+            ]
+        };
+
+        function createGlossaryItem(item) {
+            const scaleHTML = Object.entries(item.scale).map(([key, value]) => `<li class="flex justify-between text-sm"><span class="text-gray-500 dark:text-slate-400">${key}</span><span class="font-semibold">${value}</span></li>`).join('');
+            
+            const itemHTML = `
+                <div class="bg-gray-50 dark:bg-slate-700/50 rounded-lg overflow-hidden">
+                    <button class="accordion-header w-full text-left p-4 flex justify-between items-center hover:bg-gray-100 dark:hover:bg-slate-600/50 transition-colors">
+                        <span class="font-bold text-gray-800 dark:text-slate-100">${item.name}</span>
+                        <svg class="w-5 h-5 transform transition-transform text-gray-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div class="accordion-content hidden p-4 border-t border-gray-200 dark:border-slate-600">
+                        <p class="text-gray-700 dark:text-slate-300 mb-4">${item.description}</p>
+                        <p class="text-sm text-gray-500 dark:text-slate-400 mb-1">Formula:</p>
+                        <code class="text-sm bg-gray-200 dark:bg-slate-800 text-sky-600 dark:text-sky-300 p-2 rounded-md block mb-4">${item.formula}</code>
+                        <p class="text-sm text-gray-500 dark:text-slate-400 mb-2">General Scale:</p>
+                        <ul class="space-y-1">${scaleHTML}</ul>
+                    </div>
+                </div>
+            `;
+            return itemHTML;
+        }
+
+        function populateGlossary() {
+            const hittingContainer = document.getElementById('hitting-glossary');
+            const pitchingContainer = document.getElementById('pitching-glossary');
+            hittingContainer.innerHTML = glossaryData.hitting.map(createGlossaryItem).join('');
+            pitchingContainer.innerHTML = glossaryData.pitching.map(createGlossaryItem).join('');
+            
+            document.querySelectorAll('.accordion-header').forEach(button => {
+                button.addEventListener('click', () => {
+                    const content = button.nextElementSibling;
+                    const icon = button.querySelector('svg');
+                    const isHidden = content.classList.contains('hidden');
+                    
+                    content.classList.toggle('hidden');
+                    icon.classList.toggle('rotate-180', !isHidden);
+                });
+            });
+        }
+        
+        // --- THEME & NOTIFICATION LOGIC ---
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const darkIcon = document.getElementById('theme-toggle-dark-icon');
+        const lightIcon = document.getElementById('theme-toggle-light-icon');
+        const notificationEl = document.getElementById('notification');
+        const notificationMessageEl = document.getElementById('notification-message');
+        let notificationTimeout;
+
+        function setToggleIcon() {
+            if (document.documentElement.classList.contains('dark')) {
+                lightIcon.classList.remove('hidden');
+                darkIcon.classList.add('hidden');
+            } else {
+                darkIcon.classList.remove('hidden');
+                lightIcon.classList.add('hidden');
+            }
+        }
+        themeToggleBtn.addEventListener('click', function() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('color-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+            setToggleIcon();
+        });
+
+        function showNotification(message, type = 'success', duration = 3000) {
+            clearTimeout(notificationTimeout);
+            notificationMessageEl.textContent = message;
+            notificationEl.classList.remove('bg-green-500', 'bg-red-500');
+            notificationEl.classList.add(type === 'error' ? 'bg-red-500' : 'bg-green-500');
+            notificationEl.classList.remove('-translate-y-full');
+            notificationTimeout = setTimeout(() => {
+                notificationEl.classList.add('-translate-y-full');
+            }, duration);
+        }
+
+        // --- PAGE INITIALIZATION ---
+        function populateLeagueAverages() {
+            const ha = LEAGUE_AVERAGES.HITTER;
+            document.getElementById('avg-avg').textContent = `Avg: ${ha.AVG}`; document.getElementById('avg-obp').textContent = `Avg: ${ha.OBP}`;
+            document.getElementById('avg-slg').textContent = `Avg: ${ha.SLG}`; document.getElementById('avg-ops').textContent = `Avg: ${ha.OPS}`;
+            document.getElementById('avg-woba').textContent = `Avg: ${ha.wOBA}`; document.getElementById('avg-iso').textContent = `Avg: ${ha.ISO}`;
+            document.getElementById('avg-babip').textContent = `Avg: ${ha.BABIP}`; document.getElementById('avg-k-pct').textContent = `Avg: ${ha.K_PCT}`;
+            document.getElementById('avg-bb-pct').textContent = `Avg: ${ha.BB_PCT}`;
+            const pa = LEAGUE_AVERAGES.PITCHER;
+            document.getElementById('avg-era').textContent = `Avg: ${pa.ERA}`; document.getElementById('avg-whip').textContent = `Avg: ${pa.WHIP}`;
+            document.getElementById('avg-fip').textContent = `Avg: ${pa.FIP}`; document.getElementById('avg-k9').textContent = `Avg: ${pa.K9}`;
+            document.getElementById('avg-bb9').textContent = `Avg: ${pa.BB9}`; document.getElementById('avg-hr9').textContent = `Avg: ${pa.HR9}`;
+            document.getElementById('avg-pk-pct').textContent = `Avg: ${pa.K_PCT}`; document.getElementById('avg-pbb-pct').textContent = `Avg: ${pa.BB_PCT}`;
+            document.getElementById('avg-oba').textContent = `Avg: ${pa.OBA}`;
+        }
+        function initializeApp() {
+            populateLeagueAverages();
+            populateGlossary();
+            setToggleIcon();
+            showTab('player-comparison'); // Start on the player comparison tab
+            renderComparisonSlots();
+            renderComparisonTable();
+        }
+        initializeApp();
+        
+    </script>
+</body>
+</html>
+
